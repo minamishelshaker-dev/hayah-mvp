@@ -8,6 +8,7 @@ const NOTE: Record<string, string> = {
   public: 'سياسة منشورة للجميع: لا تُطلب موافقة، وتظهر النسخة الجديدة فور نشرها في صفحة الوثائق القانونية.',
   dispute: 'تُطبَّق النسخة الجديدة على النزاعات الجديدة؛ من قبِل نسخة سابقة في نزاع قائم لا يُطلب منه القبول من جديد.',
   arbitration: 'تُثبَّت نسخة القواعد لكل ملف تحكيم عند فتحه، فلا يغيّرها نشر نسخة جديدة في ملف قائم.',
+  case: 'تُثبَّت نسخة الوثيقة لكل ملف عند فتحه (وساطة أو تحكيم)، فلا يغيّرها نشر نسخة جديدة في ملف قائم.',
 }
 
 type Doc = { id: string; kind: string; version: number; title: string; body: string; is_current: boolean; is_placeholder: boolean; created_at: string }

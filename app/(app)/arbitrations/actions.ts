@@ -35,15 +35,22 @@ export async function proposeEscalation(disputeId: string, fd: FormData): Promis
   redirect(`/arbitrations/${data}`)
 }
 
-export async function acceptArbRules(arbId: string, documentId: string, fd: FormData): Promise<ActionResult> {
-  if (fd.get('agree') !== 'on') return { error: 'أكّد قراءتك لقواعد التحكيم وموافقتك عليها' }
+type GateDoc = { id: string; title: string; accepted: boolean }
+
+export async function acceptArbRules(arbId: string, fd: FormData): Promise<ActionResult> {
   const actor = await currentActor()
   if (!actor) return { error: 'غير مصرح' }
-  const { error } = await createAdminClient().rpc('accept_arb_rules_srv', {
-    p_actor: actor.id, p_aal: actor.aal, p_document: documentId, p_arb: arbId,
-    p_ip: await clientIp(), p_ua: (await headers()).get('user-agent'),
-  })
-  if (error) return { error: error.message }
+  const { data: gate } = await (await createClient()).rpc('arb_gate_info', { p_arb: arbId })
+  const todo = (((gate as { docs?: GateDoc[] } | null)?.docs) ?? []).filter((d) => !d.accepted)
+  for (const d of todo) if (fd.get(`agree_${d.id}`) !== 'on') return { error: `أكّد قراءتك وموافقتك على: ${d.title}` }
+  const ip = await clientIp()
+  const ua = (await headers()).get('user-agent')
+  for (const d of todo) {
+    const { error } = await createAdminClient().rpc('accept_arb_rules_srv', {
+      p_actor: actor.id, p_aal: actor.aal, p_document: d.id, p_arb: arbId, p_ip: ip, p_ua: ua,
+    })
+    if (error) return { error: error.message }
+  }
   revalidatePath(`/arbitrations/${arbId}`)
   return { message: 'تم تسجيل قبولك.' }
 }

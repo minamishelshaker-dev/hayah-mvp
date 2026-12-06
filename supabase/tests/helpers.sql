@@ -45,10 +45,17 @@ begin reset role; perform set_config('request.jwt.claim.sub', '', false); perfor
 
 -- ---- "the server": evidence writes go through service-only functions, acting as the current test user.
 create function t.accept_legal(p_doc uuid, p_dispute uuid, p_ip text, p_ua text) returns void language plpgsql as $$
-declare u uuid := current_setting('app.t_user')::uuid; a text := current_setting('app.t_aal');
+declare u uuid := current_setting('app.t_user')::uuid; a text := current_setting('app.t_aal'); r record;
 begin
   reset role; set role service_role;
   perform public.accept_legal_srv(u, a, p_doc, p_dispute, p_ip, p_ua);
+  -- accepting the agreement of a file also accepts, for the same user, the other documents frozen with that file
+  if p_dispute is not null then
+    for r in select cd.document_id as id from public.case_documents cd join public.legal_documents l on l.id = cd.document_id join public.disputes d on d.id = cd.dispute_id
+              where cd.dispute_id = p_dispute and d.agreement_document_id = p_doc and (l.kind <> 'authority' or u in (d.claimant_id, d.respondent_id)) loop
+      perform public.accept_legal_srv(u, a, r.id, p_dispute, p_ip, p_ua);
+    end loop;
+  end if;
   perform t.as_user(u, a);
 end $$;
 
@@ -89,14 +96,19 @@ end $$;
 
 -- ---- arbitration: evidence writes by "the server", acting as the current test user
 create function t.accept_arb_rules(p_doc uuid, p_arb uuid, p_ip text, p_ua text) returns void language plpgsql as $$
-declare u uuid := current_setting('app.t_user')::uuid; a text := current_setting('app.t_aal');
+declare u uuid := current_setting('app.t_user')::uuid; a text := current_setting('app.t_aal'); r record;
 begin
   reset role; set role service_role;
   perform public.accept_arb_rules_srv(u, a, p_doc, p_arb, p_ip, p_ua);
+  if p_arb is not null then
+    for r in select cd.document_id as id from public.case_documents cd join public.legal_documents l on l.id = cd.document_id join public.arbitrations x on x.id = cd.arbitration_id
+              where cd.arbitration_id = p_arb and x.rules_document_id = p_doc and (l.kind <> 'authority' or u in (x.claimant_id, x.respondent_id)) loop
+      perform public.accept_arb_rules_srv(u, a, r.id, p_arb, p_ip, p_ua);
+    end loop;
+  end if;
   perform t.as_user(u, a);
 end $$;
 
--- accepts the rules version pinned to the arbitration
 create function t.accept_rules(p_arb uuid) returns void language plpgsql as $$
 begin perform t.accept_arb_rules((public.arb_gate_info(p_arb)->'doc'->>'id')::uuid, p_arb, 'ip', 'ua'); end $$;
 

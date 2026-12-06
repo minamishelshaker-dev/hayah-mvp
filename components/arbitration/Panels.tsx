@@ -30,28 +30,37 @@ const Reason = ({ id, label }: { id: string; label: string }) => (
 )
 
 // ------------------------------------------------------------------ gate: nothing of the file before the rules are accepted
-export function ArbGate({ arbId, number, doc, role, status, assignmentId }: {
+export function ArbGate({ arbId, number, docs, role, status, assignmentId }: {
   arbId: string; number: string; role: string; status: string; assignmentId?: string | null
-  doc: { id: string; version: number; title: string; body: string; is_placeholder: boolean }
+  docs: { id: string; kind: string; version: number; title: string; body: string; is_placeholder: boolean; accepted: boolean }[]
 }) {
+  const pending = docs.filter((d) => !d.accepted)
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div>
         <p dir="ltr" className="text-start text-sm font-semibold text-gold-700">{number}</p>
-        <h1 className="text-2xl">{doc.title}</h1>
-        <p className="hint">النسخة {doc.version.toLocaleString('ar-EG')} — لا يُفتح ملف التحكيم قبل قبول هذه القواعد. يُسجَّل قبولك بوقته وعنوان اتصالك.</p>
+        <h1 className="text-2xl">وثائق هذا الملف</h1>
+        <p className="hint">لا يُفتح ملف التحكيم قبل قبول الوثائق الآتية، كلٌّ على حدة. يُسجَّل قبول كل وثيقة بنسختها ووقتها وعنوان اتصالك. وهي خاصة بهذا الملف وحده، ولا علاقة لها بقبولك وثائق استخدام المنصة عند التسجيل.</p>
       </div>
-      {doc.is_placeholder && (
-        <p role="alert" className="rounded bg-red-50 p-3 text-sm font-semibold text-red-800">
-          هذا نص مؤقت للتجربة التقنية فقط، ولا يجوز استخدام المنصة في تحكيم حقيقي قبل استبداله بالنص المعتمد.
-        </p>
-      )}
-      <div className="panel max-h-96 overflow-auto whitespace-pre-wrap leading-8">{doc.body}</div>
-      <FormAction action={acceptArbRules.bind(null, arbId, doc.id)} submitLabel="أقبل قواعد التحكيم" variant="gold" className="panel space-y-3">
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="agree" className="mt-1.5" />
-          <span>قرأت قواعد استخدام المنصة في التحكيم كاملة وأوافق عليها، وأفهم أن المنصة أداة لإدارة الإجراءات وتوثيقها وليست جهة تحكيم.</span>
-        </label>
+      <FormAction action={acceptArbRules.bind(null, arbId)} submitLabel="أقبل الوثائق المحدَّدة" variant="gold" className="space-y-4">
+        {docs.map((d) => (
+          <section key={d.id} className="panel space-y-2">
+            <h2 className="text-lg">{d.title} <span className="hint">— النسخة {d.version.toLocaleString('ar-EG')}</span></h2>
+            {d.is_placeholder && (
+              <p role="alert" className="rounded bg-red-50 p-2 text-sm font-semibold text-red-800">هذا نص مؤقت للتجربة التقنية فقط، ولا يجوز استخدام المنصة في تحكيم حقيقي قبل استبداله بالنص المعتمد.</p>
+            )}
+            <div className="max-h-72 overflow-auto whitespace-pre-wrap rounded-md border border-navy-100 bg-navy-50 p-3 leading-8">{d.body}</div>
+            {d.accepted ? (
+              <p className="text-sm font-semibold text-emerald-700">قبلتَ هذه الوثيقة.</p>
+            ) : (
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name={`agree_${d.id}`} required className="mt-1.5" />
+                <span>قرأتُ «{d.title}» كاملة وأوافق عليها. وأفهم أن المنصة أداة لإدارة الإجراءات وتوثيقها وليست جهة تحكيم.</span>
+              </label>
+            )}
+          </section>
+        ))}
+        {pending.length === 0 && <p className="hint">لا شيء بانتظار قبولك.</p>}
       </FormAction>
       {(role === 'claimant' || role === 'respondent') && PRE_SEAT.includes(status) && (
         <FormAction action={withdrawArbitration.bind(null, arbId)} submitLabel="لا أقبل: الانسحاب من التحكيم" variant="danger" className="panel space-y-2"
@@ -98,6 +107,9 @@ export function ArbHeader({ arb, names, rulesAccepted }: { arb: Arbitration; nam
         </div>
         <p className="whitespace-pre-wrap">{arb.summary}</p>
         <p className="hint">{formatDisputeValue(arb)} — فُتح في {formatDate(arb.created_at)}</p>
+        {(arb.claimant_company || arb.respondent_company) && (
+          <p className="hint">شركة مقدّم الطلب: <b>{arb.claimant_company ?? '—'}</b> · الشركة الأخرى: <b>{arb.respondent_company ?? '—'}</b></p>
+        )}
         <p className="text-sm">
           <span className="font-semibold">مقدّم الطلب:</span> {nm(names, arb.claimant_id)}{'  '}
           <span className="font-semibold">الطرف الآخر:</span> {nm(names, arb.respondent_id)}{'  '}

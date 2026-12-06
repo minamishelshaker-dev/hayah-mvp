@@ -26,6 +26,8 @@ const disputeSchema = z.object({
   title: z.string().trim().min(5, 'عنوان النزاع قصير جدًا').max(200),
   description: z.string().trim().min(50, 'وصف النزاع يجب ألا يقل عن 50 حرفًا').max(10000),
   dispute_type: z.enum(['commercial', 'civil', 'labor', 'other']),
+  claimant_company: z.string().trim().min(2, 'اكتب اسم شركتك كاملًا').max(200),
+  respondent_company: z.string().trim().min(2, 'اكتب اسم الشركة الأخرى كاملًا').max(200),
   dispute_value: z.coerce.number().positive('قيمة النزاع غير صالحة'),
   dispute_currency: CURRENCY,
   fee_currency: CURRENCY,
@@ -46,6 +48,8 @@ export async function createDispute(_prev: ActionResult, fd: FormData): Promise<
     p_value: v.dispute_value,
     p_currency: v.dispute_currency,
     p_fee_currency: v.fee_currency,
+    p_claimant_company: v.claimant_company,
+    p_respondent_company: v.respondent_company,
     p_email: v.respondent_email,
     p_phone: v.respondent_phone ?? '',
   })
@@ -69,17 +73,24 @@ export async function acceptInvitation(token: string, _fd?: FormData): Promise<A
   redirect(`/disputes/${data}`)
 }
 
-export async function acceptAgreement(disputeId: string, documentId: string, fd: FormData): Promise<ActionResult> {
-  if (fd.get('agree') !== 'on') return { error: 'أكّد قراءتك لاتفاقية الوساطة وموافقتك عليها' }
+type GateDoc = { id: string; title: string; accepted: boolean }
+
+// Accepts every document of the file that this user has not accepted yet; each one needs its own confirmation.
+export async function acceptAgreement(disputeId: string, fd: FormData): Promise<ActionResult> {
   const actor = await currentActor()
   if (!actor) return { error: 'غير مصرح' }
+  const { data: gate } = await (await createClient()).rpc('dispute_gate_info', { p_dispute: disputeId })
+  const todo = (((gate as { docs?: GateDoc[] } | null)?.docs) ?? []).filter((d) => !d.accepted)
+  for (const d of todo) if (fd.get(`agree_${d.id}`) !== 'on') return { error: `أكّد قراءتك وموافقتك على: ${d.title}` }
   const h = await headers()
-  // Written by the server: the IP and browser stored next to the consent are what the SERVER observed.
-  const { error } = await createAdminClient().rpc('accept_legal_srv', {
-    p_actor: actor.id, p_aal: actor.aal, p_document: documentId, p_dispute: disputeId,
-    p_ip: await clientIp(), p_ua: h.get('user-agent'),
-  })
-  if (error) return { error: error.message }
+  const ip = await clientIp()
+  // Written by the server: the IP and browser stored next to each consent are what the SERVER observed.
+  for (const d of todo) {
+    const { error } = await createAdminClient().rpc('accept_legal_srv', {
+      p_actor: actor.id, p_aal: actor.aal, p_document: d.id, p_dispute: disputeId, p_ip: ip, p_ua: h.get('user-agent'),
+    })
+    if (error) return { error: error.message }
+  }
   revalidatePath(`/disputes/${disputeId}`)
   return { message: 'تم تسجيل قبولك.' }
 }

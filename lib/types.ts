@@ -26,6 +26,8 @@ export interface Dispute {
   fx_egp_per_unit?: number | null
   fx_egp_per_usd?: number | null
   fx_rate_date?: string | null
+  claimant_company?: string | null
+  respondent_company?: string | null
   status: string
   created_by: string
   claimant_id: string
@@ -146,6 +148,8 @@ export interface Arbitration {
   fx_egp_per_unit?: number | null
   fx_egp_per_usd?: number | null
   fx_rate_date?: string | null
+  claimant_company?: string | null
+  respondent_company?: string | null
   prior_clause: boolean
   status: 'proposed' | 'agreement' | 'selection' | 'active' | 'deliberation' | 'closed' | 'cancelled'
   claimant_id: string
