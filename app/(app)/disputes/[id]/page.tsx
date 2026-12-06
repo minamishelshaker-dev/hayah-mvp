@@ -31,7 +31,7 @@ export default async function DisputePage(props: { params: Promise<{ id: string 
   if (!gate) notFound()
   if (!gate.accepted) {
     if (['closed', 'cancelled'].includes(gate.status)) return <EndedNotice number={gate.dispute_number} outcome={gate.outcome} />
-    return <AgreementGate disputeId={params.id} disputeNumber={gate.dispute_number} doc={gate.doc} role={gate.role} status={gate.status} assignmentId={gate.assignment_id} />
+    return <AgreementGate disputeId={params.id} disputeNumber={gate.dispute_number} docs={gate.docs} role={gate.role} status={gate.status} assignmentId={gate.assignment_id} />
   }
 
   const { data: row } = await supabase.from('disputes').select('*').eq('id', params.id).maybeSingle()
@@ -107,6 +107,9 @@ export default async function DisputePage(props: { params: Promise<{ id: string 
         <p className="hint">
           {TYPE_LABEL[d.dispute_type]} — {formatDisputeValue(d)} — سُجّل في {formatDate(d.created_at)}
         </p>
+        {(d.claimant_company || d.respondent_company) && (
+          <p className="hint">الشركة المدعية: <b>{d.claimant_company ?? '—'}</b> · الشركة المدعى عليها: <b>{d.respondent_company ?? '—'}</b></p>
+        )}
         <p className="text-sm">
           <span className="font-semibold">مقدّم النزاع:</span> {nm(names, d.claimant_id)}
           {'  '}<span className="font-semibold">الطرف الثاني:</span> {d.respondent_id ? nm(names, d.respondent_id) : 'لم يقبل الدعوة بعد'}

@@ -37,7 +37,7 @@ export default async function AwardPrintPage(props: { params: Promise<{ id: stri
           <p dir="ltr" className="font-semibold">{arb.arb_number}</p>
         </header>
         <section className="text-sm">
-          <p><b>مقدّم الطلب:</b> {name(arb.claimant_id)} — <b>الطرف الآخر:</b> {name(arb.respondent_id)}</p>
+          <p><b>مقدّم الطلب:</b> {name(arb.claimant_id)}{arb.claimant_company ? ` (${arb.claimant_company})` : ''} — <b>الطرف الآخر:</b> {name(arb.respondent_id)}{arb.respondent_company ? ` (${arb.respondent_company})` : ''}</p>
           <p><b>المحكّم:</b> {name(arb.arbitrator_id)} — <b>قيمة النزاع:</b> {formatDisputeValue(arb)}</p>
           {award.award_date && <p><b>تاريخ الحكم:</b> {award.award_date}</p>}
         </section>

@@ -20,7 +20,7 @@ export default async function ArbitrationPage(props: { params: Promise<{ id: str
   if (!gate) notFound()
   if (!gate.accepted) {
     if (['closed', 'cancelled'].includes(gate.status)) return <EndedNotice number={gate.number} outcome={gate.outcome} />
-    return <ArbGate arbId={params.id} number={gate.number} doc={gate.doc} role={gate.role} status={gate.status} assignmentId={gate.assignment_id} />
+    return <ArbGate arbId={params.id} number={gate.number} docs={gate.docs} role={gate.role} status={gate.status} assignmentId={gate.assignment_id} />
   }
 
   const { data: row } = await supabase.from('arbitrations').select('*').eq('id', params.id).maybeSingle()
@@ -85,7 +85,7 @@ export default async function ArbitrationPage(props: { params: Promise<{ id: str
   const beyondAgreement = ['selection', 'active', 'deliberation', 'closed'].includes(arb.status)
   const template = arbAgreementTemplate({
     arbNumber: arb.arb_number, claimant: names[arb.claimant_id] ?? '[اسم الطرف الأول]',
-    respondent: names[arb.respondent_id] ?? '[اسم الطرف الثاني]', valueText: formatDisputeValue(arb),
+    respondent: names[arb.respondent_id] ?? '[اسم الطرف الثاني]', valueText: formatDisputeValue(arb), claimantCompany: arb.claimant_company, respondentCompany: arb.respondent_company,
   })
 
   return (

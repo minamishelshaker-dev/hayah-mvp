@@ -33,6 +33,17 @@ export default function NewDisputeForm({ rates }: { rates: (RateLite & { rate_da
           </select>
         </div>
       </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="label" htmlFor="claimant_company">اسم شركتك (الطرف الأول)</label>
+          <input id="claimant_company" name="claimant_company" required minLength={2} maxLength={200} className="input" autoComplete="organization" />
+        </div>
+        <div>
+          <label className="label" htmlFor="respondent_company">اسم الشركة الأخرى (الطرف الثاني)</label>
+          <input id="respondent_company" name="respondent_company" required minLength={2} maxLength={200} className="input" />
+        </div>
+      </div>
+      <p className="hint">الإصدار الأول لشركات وأشخاص اعتباريين. يُطلب من كل طرف إقرار بصفته وسلطته في تمثيل الشركة المذكورة قبل فتح الملف.</p>
       <ValueFields rates={rates} />
       <fieldset className="space-y-4 rounded-md border border-navy-100 p-4">
         <legend className="px-2 text-sm font-semibold">بيانات الطرف الثاني</legend>
