@@ -12,17 +12,23 @@ insert into auth.users (id, email, raw_user_meta_data) values
 update public.profiles set role = 'admin' where id = :'ladm'::uuid;
 
 -- ====================================================== A. structure
-select t.ok((select count(*) from public.legal_kinds) = 28, 'L1 twenty-eight kinds are defined');
+select t.ok((select count(*) from public.legal_kinds) = 38, 'L1 thirty-eight kinds are defined');
 select t.ok((select count(*) from public.legal_kinds where scope = 'registration') = 5, 'L2 five documents are accepted at registration: terms, privacy, acceptable use, disclaimer, e-signature notice');
 select t.ok(not exists (select 1 from public.legal_kinds where scope = 'registration' and kind in ('mediation_agreement', 'arbitration_rules')),
             'L3 registration never includes the mediation agreement or the arbitration rules (signing up is not a consent to any procedure)');
 select t.ok((select scope from public.legal_kinds where kind = 'mediation_agreement') = 'dispute' and (select scope from public.legal_kinds where kind = 'arbitration_rules') = 'arbitration', 'L4 those two are accepted per file');
-select t.ok((select count(*) from public.legal_documents d join public.legal_kinds k on k.kind = d.kind where d.is_current and not d.is_placeholder and k.scope in ('registration', 'public', 'arbitration')) = 24,
-            'L5 twenty-four reviewed documents are current outside the per-file ones: 5 registration, 18 public (policies, protocols, templates), the arbitration rules');
+select t.ok((select count(*) from public.legal_documents d join public.legal_kinds k on k.kind = d.kind where d.is_current and not d.is_placeholder and k.scope in ('registration', 'public', 'arbitration')) = 34,
+            'L5 thirty-four reviewed documents are current outside the per-file ones: 5 registration, 28 public (policies, protocols, templates, model forms), the arbitration rules');
 select t.ok(not exists (select 1 from public.legal_documents where is_current and (body like '%مسودة%' or title like '%مسودة%') and kind in (select kind from public.legal_kinds where scope <> 'dispute')), 'L6 no published document calls itself a draft');
 select t.ok(exists (select 1 from public.legal_documents where kind = 'terms' and body like '%ويقتصر الإصدار الأول على الوساطة والتحكيم%'), 'L7 the published terms state that the first release is mediation and arbitration only');
 select t.ok(not exists (select 1 from public.legal_documents where is_current and body_hash <> encode(extensions.digest(convert_to(body, 'UTF8'), 'sha256'), 'hex')), 'L8 every current text matches its stored hash');
 select t.ok(exists (select 1 from public.legal_documents where kind = 'arbitration_rules' and body like '%CRCICA%' and body like '%الأعلى مرتبة في كل حال%'), 'L9 the published arbitration rules carry the redrafted CRCICA clause');
+
+select t.ok((select count(*) from public.legal_kinds where kind in ('neutral_disclosure', 'mission_acceptance', 'challenge_form', 'terms_of_reference', 'settlement_agreement', 'award_on_agreed_terms', 'first_procedural_order', 'session_minutes', 'admin_certificate', 'delivery_receipt') and scope = 'public') = 10
+  and (select count(*) from public.legal_documents d where d.is_current and not d.is_placeholder and d.kind in (select kind from public.legal_kinds where position between 50 and 59)) = 10,
+  'L14 the ten phase C model forms are published as read-only documents: nothing in them is accepted at sign-up or inside a file');
+select t.ok(not exists (select 1 from public.legal_kinds where kind like '%negotiation%') and not exists (select 1 from public.legal_documents where title like '%التفاوض الرقمي%'),
+  'L15 the digital negotiation rules (release 2) are not published');
 
 -- ====================================================== B. public reading
 select t.as_super();
