@@ -9,6 +9,8 @@ import {
 } from '@/components/arbitration/Panels'
 import type { ArbAgreement, ArbAssignment, ArbAward, ArbChallenge, ArbDocument, ArbHearing, ArbStep, ArbSubmission, Arbitration, NominationState, TimelineEntry } from '@/lib/types'
 import { formatDisputeValue } from '@/lib/labels'
+import FeeStatusPanel, { type FeeSettlementRow } from '@/components/FeeStatusPanel'
+import ModelFormsPanel, { ARBITRATION_MODELS } from '@/components/ModelFormsPanel'
 
 export default async function ArbitrationPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params
@@ -82,6 +84,7 @@ export default async function ArbitrationPage(props: { params: Promise<{ id: str
     const { data: ns } = await supabase.rpc('arb_nomination_state', { p_arb: arb.id })
     nomination = (ns ?? null) as NominationState | null
   }
+  const { data: feeRows } = await supabase.from('fee_settlements').select('id, stage, method, due_usd, paid_amount, paid_currency, reference, note, recorded_at').eq('arbitration_id', arb.id).order('recorded_at')
   const beyondAgreement = ['selection', 'active', 'deliberation', 'closed'].includes(arb.status)
   const template = arbAgreementTemplate({
     arbNumber: arb.arb_number, claimant: names[arb.claimant_id] ?? '[اسم الطرف الأول]',
@@ -107,6 +110,8 @@ export default async function ArbitrationPage(props: { params: Promise<{ id: str
       <ChallengePanel arb={arb} challenges={challenges} names={names} isParty={isParty} isArbitrator={isArbitrator} />
       <AwardPanel arb={arb} award={award} docs={docs} isArbitrator={isArbitrator} />
       <ArbDocumentsPanel docs={docs} names={names} />
+      {(isParty || profile.role === 'admin') && <FeeStatusPanel rows={(feeRows ?? []) as FeeSettlementRow[]} stage="arbitration" />}
+      {(isParty || isArbitrator) && <ModelFormsPanel items={ARBITRATION_MODELS} />}
       <ArbLifecycle arb={arb} isParty={isParty} isArbitrator={isArbitrator} />
       <Timeline logs={timeline} />
     </div>

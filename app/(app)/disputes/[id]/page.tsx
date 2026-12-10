@@ -8,6 +8,8 @@ import AgreementGate from '@/components/dispute/AgreementGate'
 import Lifecycle, { EndedBanner, EndedNotice } from '@/components/dispute/Lifecycle'
 import EscalationPanel from '@/components/dispute/EscalationPanel'
 import FeeQuotePanel from '@/components/dispute/FeeQuotePanel'
+import FeeStatusPanel, { type FeeSettlementRow } from '@/components/FeeStatusPanel'
+import ModelFormsPanel, { MEDIATION_MODELS } from '@/components/ModelFormsPanel'
 import {
   DocumentsPanel, InvitationPanel, MediatorPanel, SessionsPanel, SettlementPanel,
   nm, type MediatorOption, type Names,
@@ -90,6 +92,7 @@ export default async function DisputePage(props: { params: Promise<{ id: string 
 
   const { data: fxRows } = await supabase.from('fx_rates').select('currency, egp_per_unit, rate_date')
   const rates = (fxRows ?? []).map((r) => ({ currency: r.currency as string, egp_per_unit: Number(r.egp_per_unit), rate_date: r.rate_date as string }))
+  const { data: feeRows } = await supabase.from('fee_settlements').select('id, stage, method, due_usd, paid_amount, paid_currency, reference, note, recorded_at').eq('dispute_id', d.id).order('recorded_at')
   return (
     <div className="space-y-5">
       <header className="panel space-y-3">
@@ -151,6 +154,8 @@ export default async function DisputePage(props: { params: Promise<{ id: string 
       )}
 
       {isParty && <FeeQuotePanel valueUsd={d.value_usd} feeCurrency={d.fee_currency} rates={rates} />}
+      {(isParty || profile.role === 'admin') && <FeeStatusPanel rows={(feeRows ?? []) as FeeSettlementRow[]} stage="mediation" />}
+      {(isParty || isMediator) && <ModelFormsPanel items={MEDIATION_MODELS} />}
       <EscalationPanel dispute={d} isParty={isParty} linked={linked} rates={rates} />
 
       <Lifecycle dispute={d} isParty={isParty} isMediator={isMediator} isAdmin={profile.role === 'admin'} settlementLocked={!!settlement && settlement.status !== 'draft'} />
