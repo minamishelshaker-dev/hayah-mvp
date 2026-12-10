@@ -103,3 +103,26 @@ export async function setFxRates(fd: FormData): Promise<ActionResult> {
   revalidatePath('/admin/rates')
   return { message: 'حُدّثت أسعار الصرف المعتمدة. تُطبَّق على النزاعات الجديدة، وتبقى النزاعات القائمة بأسعار يومها.' }
 }
+
+export async function recordFeeSettlement(kind: 'dispute' | 'arbitration', fileId: string, fd: FormData): Promise<ActionResult> {
+  const method = String(fd.get('method') ?? '')
+  const num = (k: string) => { const v = String(fd.get(k) ?? '').trim(); return v === '' ? null : Number(v) }
+  const due = num('due_usd')
+  if (due == null || Number.isNaN(due)) return { error: 'اكتب المبلغ المستحق بالدولار' }
+  const paid = num('paid_amount')
+  if (paid != null && Number.isNaN(paid)) return { error: 'المبلغ المسدَّد غير صالح' }
+  const { error } = await (await createClient()).rpc('record_fee_settlement', {
+    p_dispute: kind === 'dispute' ? fileId : null,
+    p_arbitration: kind === 'arbitration' ? fileId : null,
+    p_method: method,
+    p_due_usd: due,
+    p_paid_amount: method === 'bank_transfer' ? paid : null,
+    p_paid_currency: method === 'bank_transfer' ? String(fd.get('paid_currency') ?? '') || null : null,
+    p_reference: String(fd.get('reference') ?? '') || null,
+    p_note: String(fd.get('note') ?? '') || null,
+  })
+  if (error) return { error: error.message }
+  revalidatePath('/admin/fees')
+  revalidatePath(kind === 'dispute' ? `/disputes/${fileId}` : `/arbitrations/${fileId}`)
+  return { message: 'سُجّلت التسوية في سجل الرسوم' }
+}

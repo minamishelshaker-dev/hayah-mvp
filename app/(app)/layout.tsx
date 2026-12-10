@@ -45,6 +45,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <NavLink href="/admin/metrics" currentPath={path}>المؤشرات</NavLink>
                 <NavLink href="/admin/legal" currentPath={path}>النصوص القانونية</NavLink>
                 <NavLink href="/admin/rates" currentPath={path}>أسعار الصرف</NavLink>
+                <NavLink href="/admin/fees" currentPath={path}>سجل الرسوم</NavLink>
               </>
             )}
           </nav>
