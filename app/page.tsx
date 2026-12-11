@@ -12,7 +12,7 @@ const methods = [
 const features = [
   { icon: '01', title: 'مسار واضح للنزاع', text: 'تابع مراحل الملف والإجراءات المطلوبة من خلال تجربة رقمية منظمة.' },
   { icon: '02', title: 'مستندات موثقة', text: 'تدعم المنصة حفظ المستندات والتحقق من سلامة الملفات وفق الوظائف المتاحة.' },
-  { icon: '03', title: 'جلسات عن بُعد', text: 'إمكانية إدارة جلسات إلكترونية بحسب إعدادات الملف وتوافر الخدمة.' },
+  { icon: '03', title: 'جلسات عن بُعد (قريبًا)', text: 'الجلسات المرئية قيد التجهيز ولم تُفعَّل بعد في هذه النسخة التجريبية.' },
   { icon: '04', title: 'اتفاقات وسجل إجراءات', text: 'توثيق الإجراءات والاتفاقات ضمن سجل الملف وفق آليات المنصة.' },
 ]
 
@@ -40,7 +40,7 @@ export default function Home() {
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-[#F5D06A]"><span className="h-2 w-2 rounded-full bg-[#F5D06A]" /> طريق رقمي أكثر تنظيمًا لحل النزاعات</span>
             <h1 className="mt-7 max-w-3xl text-4xl font-extrabold leading-[1.35] sm:text-5xl lg:text-6xl">نحو مستقبل <span className="text-[#F5D06A]">أسرع للعدالة</span></h1>
-            <p className="mt-6 max-w-2xl text-lg leading-9 text-white/80 sm:text-xl">منصة رقمية تساعد الأطراف على إدارة المنازعات المدنية والتجارية، وتنظيم إجراءات التسوية وتوثيق خطواتها في مكان واحد.</p>
+            <p className="mt-6 max-w-2xl text-lg leading-9 text-white/80 sm:text-xl">منصة رقمية تساعد الشركات والأشخاص الاعتباريين على إدارة المنازعات التجارية، وتنظيم إجراءات الوساطة والتحكيم وتوثيق خطواتها في مكان واحد.</p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link href="/register" className="inline-flex items-center justify-center rounded-xl bg-[#F5D06A] px-6 py-3.5 font-extrabold text-[#0A1628] shadow-lg transition hover:-translate-y-0.5 hover:bg-[#E6EAF0]">إنشاء حساب <span className="mr-2" aria-hidden="true">←</span></Link>
               <a href="#how-it-works" className="inline-flex items-center justify-center rounded-xl border border-white/30 bg-white/5 px-6 py-3.5 font-bold text-white transition hover:bg-white/10">تعرّف على المنصة</a>
