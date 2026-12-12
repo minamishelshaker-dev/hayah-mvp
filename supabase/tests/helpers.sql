@@ -75,6 +75,10 @@ begin
   end loop;
 end $$;
 
+-- Migration 25: opening a dispute needs the current registration documents; tests that are not about that accept them first.
+create function t.ensure_platform() returns void language plpgsql as $$
+begin if not public.has_platform_consent() then perform t.accept_platform(); end if; end $$;
+
 -- A file "uploaded" to storage (done by the browser in real life).
 create function t.put_object(p_path text) returns void language plpgsql as $$
 declare u uuid := current_setting('app.t_user')::uuid; a text := current_setting('app.t_aal');

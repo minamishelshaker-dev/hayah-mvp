@@ -90,6 +90,7 @@ select t.ok(position('email' in public.mediator_directory()::text) = 0 and posit
         and position('xmed@t.com' in public.mediator_directory()::text) = 0 and position('01000000000' in public.mediator_directory()::text) = 0, 'T28 and exposes no e-mail or phone');
 select t.make_active(:'xcla'::uuid, :'xres'::uuid, :'xmed'::uuid, 'xres@t.com') as dz \gset
 select t.as_user(:'xcla'::uuid);
+select t.ensure_platform();
 select public.create_dispute('نزاع لاختبار وسيط غير موثّق', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 100000, 'xres@t.com', '')::text as rq \gset
 select (:'rq'::jsonb)->>'id' as dq \gset
 select (:'rq'::jsonb)->>'token' as kq \gset
@@ -125,8 +126,10 @@ select public.submit_settlement(:'db'::uuid);
 select t.ok((select status from public.settlements where dispute_id = :'db'::uuid) = 'pending_signatures', 'T33 the completed text opens for signature');
 -- invitation quota
 select t.as_user(:'xspam'::uuid);
+select t.ensure_platform();
 select count(public.create_dispute('نزاع رقم ' || g, 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 100000, 'victim' || g || '@t.com', '')) as made from generate_series(1, 10) g \gset
 select t.ok(:made = 10, 'T34 ten invitations in a day are allowed');
+select t.ensure_platform();
 select t.fails($$select public.create_dispute('نزاع حادي عشر', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 100000, 'victim11@t.com', '')$$, 'T35 the eleventh is refused (no mass-mailing through the platform)', 'الحد اليومي');
 
 -- ============================================ T6. rate limiter

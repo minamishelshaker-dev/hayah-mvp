@@ -34,6 +34,7 @@ select t.ok(not exists (select 1 from jsonb_array_elements(public.my_actions()) 
 select t.as_user(:'fstr'::uuid);
 select t.ok(jsonb_array_length(public.my_actions()) = 0, 'F6 an outsider has nothing waiting');
 select t.as_user(:'fcla'::uuid);
+select t.ensure_platform();
 select public.create_dispute('نزاع للتنبيه', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 100000, 'xres@t.com', '')::text as rr2 \gset
 select t.ok(exists (select 1 from jsonb_array_elements(public.my_actions()) e where e->>'dispute_id' = (:'rr2'::jsonb)->>'id' and e->>'code' = 'accept_agreement'), 'F7 a new file asks its creator to accept the agreement first');
 
