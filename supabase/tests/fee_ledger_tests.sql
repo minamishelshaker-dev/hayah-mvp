@@ -16,6 +16,7 @@ update public.profiles set role = 'admin' where id = :'radm'::uuid;
 
 select t.as_user(:'rcla'::uuid);
 select t.accept_platform();
+select t.ensure_platform();
 select public.create_dispute('نزاع سجل الرسوم', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 5000, 'rres@t.com', '', 'USD', 'USD', 'شركة المدعي للتجارة', 'شركة المدعى عليه للتوريد')->>'id' as d1 \gset
 select t.as_super();
 insert into public.arbitrations (title, summary, dispute_value_egp, claimant_id, respondent_id, created_by, rules_document_id)

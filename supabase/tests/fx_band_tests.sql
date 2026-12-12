@@ -38,19 +38,27 @@ select t.fails($$select public.fx_quote(100, 'JPY')$$, 'F12 an unsupported curre
 select t.fails($$select public.fx_quote(0, 'USD')$$, 'F13 a zero value is refused', 'غير صالحة');
 
 -- ====================================================== C. the band is enforced in the database
+select t.ensure_platform();
 select t.fails($$select public.create_dispute('نزاع دون الحد', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 1499, 'fres@t.com', '', 'USD')$$,
                'F14 1,499 USD is below the band', 'خارج نطاق الإصدار الأول');
+select t.ensure_platform();
 select t.fails($$select public.create_dispute('نزاع فوق الحد', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 50001, 'fres@t.com', '', 'USD')$$,
                'F15 50,001 USD is above the band', 'خارج نطاق الإصدار الأول');
+select t.ensure_platform();
 select t.fails($$select public.create_dispute('نزاع بالجنيه فوق الحد', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 3000000, 'fres@t.com', '')$$,
                'F16 3,000,000 EGP (about 56,000 USD) is above the band, EGP being the default currency', 'خارج نطاق');
+select t.ensure_platform();
 select t.fails($$select public.create_dispute('نزاع بعملة غير مدعومة', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 5000, 'fres@t.com', '', 'JPY')$$,
                'F17 an unsupported dispute currency is refused', 'غير مدعومة');
+select t.ensure_platform();
 select t.fails($$select public.create_dispute('نزاع بعملة سداد غير مدعومة', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 5000, 'fres@t.com', '', 'USD', 'JPY')$$,
                'F18 an unsupported fee currency is refused', 'عملة السداد');
 
+select t.ensure_platform();
 select public.create_dispute('نزاع بالدولار عند الحد الأدنى', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 1500, 'fres@t.com', '', 'USD', 'SAR')->>'id' as d1 \gset
+select t.ensure_platform();
 select public.create_dispute('نزاع باليورو عند الحد الأعلى', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 40000, 'fres2@t.com', '', 'EUR', 'AED')->>'id' as d2 \gset
+select t.ensure_platform();
 select public.create_dispute('نزاع بالجنيه بلا ذكر العملة', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 200000, 'fres3@t.com', '')->>'id' as d3 \gset
 select t.as_super();   -- a party reads the file only after accepting the agreement; the checks below read the stored values directly
 select t.ok((select value_usd from public.disputes where id = :'d1'::uuid) = 1500 and (select value_currency from public.disputes where id = :'d1'::uuid) = 'USD', 'F19 exactly 1,500 USD is accepted and stored');

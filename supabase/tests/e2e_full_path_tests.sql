@@ -33,8 +33,8 @@ update public.profiles set role = 'arbitrator', kyc_status = 'verified', phone =
 
 select t.as_user(:'ecla'::uuid);
 select t.ok(not public.has_platform_consent(), 'E0.2 a new account has accepted nothing yet');
--- KNOWN GAP G-21 (found by this scenario): create_dispute() does NOT check has_platform_consent(); the registration documents are enforced only by the
--- app layout (app/(app)/layout.tsx). Left out on purpose until the founder decides whether the database must enforce it too.
+select t.fails($$select public.create_dispute('نزاع قبل الموافقة', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 20000, 'eres@t.com', '', 'USD', 'USD', 'شركة المدعي', 'شركة المدعى عليه')$$,
+  'E0.2b no dispute can be opened before the registration documents are accepted, even by calling the function directly (G-21, migration 25)', 'يجب قبول وثائق استخدام المنصة');
 select t.accept_platform();
 select t.ok(public.has_platform_consent(), 'E0.3 accepting the registration documents is recorded');
 select t.as_user(:'eres'::uuid); select t.accept_platform();

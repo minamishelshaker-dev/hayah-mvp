@@ -52,6 +52,7 @@ select t.accept_platform();
 select t.ok(public.has_platform_consent(), 'B6 accepting the new version restores access');
 
 -- ============================================ C. read gate + version pinning
+select t.ensure_platform();
 select public.create_dispute('نزاع توريد بضائع', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 120000, 'RES@t.com ', '0100')::text as r \gset
 select (:'r'::jsonb)->>'id' as did \gset
 select (:'r'::jsonb)->>'token' as tok \gset
@@ -81,6 +82,7 @@ select t.fails(format('select t.accept_legal(%L,%L,''ip'',''ua'')', :'doc2', :'d
   'C10 a version other than the dispute''s pinned one is refused', 'لا تطابق');
 select t.accept_legal(:'doc1'::uuid, :'did'::uuid, '2.2.2.2', 'ua');
 select t.as_user(:'cla'::uuid);
+select t.ensure_platform();
 select (public.create_dispute('نزاع ثان', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 90000, 'res@t.com', ''))->>'id' as did2 \gset
 select t.ok((public.dispute_gate_info(:'did2'::uuid)->'doc'->>'id') = :'doc2', 'C11 a new dispute is pinned to the new version');
 select t.as_user(:'str'::uuid);

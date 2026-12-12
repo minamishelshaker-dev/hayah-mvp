@@ -16,6 +16,7 @@ create or replace function t.make_active(c uuid, r uuid, m uuid, r_email text) r
 declare j jsonb; v_id uuid; v_tok text; v_doc uuid;
 begin
   perform t.as_user(c);
+  perform t.ensure_platform();
   j := public.create_dispute('نزاع اختبار', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 100000, r_email, '');
   v_id := (j->>'id')::uuid; v_tok := j->>'token';
   v_doc := (public.dispute_gate_info(v_id)->'doc'->>'id')::uuid;
@@ -47,6 +48,7 @@ update public.profiles set role = 'mediator', kyc_status = 'verified' where id i
 
 -- ======================================================== L1. respondent declines
 select t.as_user(:'lcla'::uuid);
+select t.ensure_platform();
 select public.create_dispute('نزاع سيُرفض', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 100000, 'lres@t.com', '')::text as r1 \gset
 select (:'r1'::jsonb)->>'id' as d1 \gset
 select (:'r1'::jsonb)->>'token' as k1 \gset
@@ -63,6 +65,7 @@ select t.as_user(:'lcla'::uuid);
 select t.fails(format('select public.withdraw_dispute(%L)', :'d1'), 'L5 an ended file cannot be withdrawn again', 'لا يمكن سحب');
 
 -- ================================================== L2. claimant withdraws (NULL respondent)
+select t.ensure_platform();
 select public.create_dispute('نزاع سيُسحب', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 100000, 'lres@t.com', '')::text as r2 \gset
 select (:'r2'::jsonb)->>'id' as d2 \gset
 select t.as_user(:'lstr'::uuid);
@@ -76,6 +79,7 @@ select t.as_user(:'lcla'::uuid);
 select t.ok(jsonb_array_length(public.my_pending_agreements()) = 0 or not exists (select 1 from jsonb_array_elements(public.my_pending_agreements()) e where e->>'id' = :'d2'), 'L9 an ended file no longer appears as waiting for agreement');
 
 -- ========================================================= L3. renew the invitation
+select t.ensure_platform();
 select public.create_dispute('نزاع بعنوان بريد خاطئ', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 100000, 'wrong@t.com', '')::text as r3 \gset
 select (:'r3'::jsonb)->>'id' as d3 \gset
 select (:'r3'::jsonb)->>'token' as k3 \gset

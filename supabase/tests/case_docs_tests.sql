@@ -22,6 +22,7 @@ update public.profiles set role = 'arbitrator', kyc_status = 'verified', phone =
 -- ====================================================== A. opening a mediation file freezes its documents
 select t.as_user(:'pcla'::uuid);
 select t.accept_platform();
+select t.ensure_platform();
 select public.create_dispute('نزاع الوثائق الإضافية', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 5000, 'pres@t.com', '', 'USD', 'USD', 'شركة المدعي للتجارة', 'شركة المدعى عليه للتوريد')->>'id' as d1 \gset
 select t.as_super();
 select t.ok((select count(*) from public.case_documents where dispute_id = :'d1'::uuid) = 3
@@ -29,6 +30,7 @@ select t.ok((select count(*) from public.case_documents where dispute_id = :'d1'
             'C1 a new mediation file freezes three more documents: the rules, the confidentiality agreement, the authority acknowledgment');
 select t.ok((select claimant_company from public.disputes where id = :'d1'::uuid) = 'شركة المدعي للتجارة' and (select respondent_company from public.disputes where id = :'d1'::uuid) = 'شركة المدعى عليه للتوريد', 'C2 the two companies are recorded');
 select t.as_user(:'pcla'::uuid);
+select t.ensure_platform();
 select t.fails($$select public.create_dispute('ن', 'وصف طويل للنزاع يتجاوز الخمسين حرفا حتى يكون صالحا للاختبار في قاعدة البيانات', 'commercial', 5000, 'x@y.com', '', 'USD', 'USD', 'ش', 'شركة')$$, 'C3 a one-letter company name is refused', 'اسم الشركة');
 
 -- ====================================================== B. the gate asks for every document, one by one
